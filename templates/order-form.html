@@ -1,0 +1,77 @@
+<div v-if="show" class="modal-overlay" @click.self="close">
+    <div class="modal-content form-modal large">
+        <div class="modal-header">
+            <h3>Tambah Delivery Order Baru</h3>
+            <button class="close-btn" @click="close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form @submit.prevent="handleSubmit">
+                <div class="form-group">
+                    <label>Nomor DO</label>
+                    <input :value="generatedDO" type="text" disabled class="generated-field">
+                    <small>Tergenerate otomatis</small>
+                </div>
+                
+                <div class="form-group">
+                    <label>NIM *</label>
+                    <input v-model="formData.nim" type="text" placeholder="Contoh: 123456789" required>
+                    <span v-if="formErrors.nim" class="error">{{ formErrors.nim }}</span>
+                </div>
+                
+                <div class="form-group">
+                    <label>Nama *</label>
+                    <input v-model="formData.nama" type="text" placeholder="Nama lengkap mahasiswa" required>
+                    <span v-if="formErrors.nama" class="error">{{ formErrors.nama }}</span>
+                </div>
+                
+                <div class="form-group">
+                    <label>Ekspedisi *</label>
+                    <select v-model="formData.ekspedisi" required>
+                        <option value="">Pilih Ekspedisi</option>
+                        <option v-for="eks in pengirimanList" :key="eks.kode" :value="eks.kode">
+                            {{ eks.nama }}
+                        </option>
+                    </select>
+                    <span v-if="formErrors.ekspedisi" class="error">{{ formErrors.ekspedisi }}</span>
+                </div>
+                
+                <div class="form-group">
+                    <label>Paket Bahan Ajar *</label>
+                    <select v-model="formData.paket" required>
+                        <option value="">Pilih Paket</option>
+                        <option v-for="paket in paketList" :key="paket.kode" :value="paket.kode">
+                            {{ paket.kode }} - {{ paket.nama }}
+                        </option>
+                    </select>
+                    <span v-if="formErrors.paket" class="error">{{ formErrors.paket }}</span>
+                </div>
+                
+                <!-- Detail Paket -->
+                <div v-if="selectedPaketDetail" class="paket-detail">
+                    <h4>Detail Isi Paket:</h4>
+                    <ul>
+                        <li v-for="item in selectedPaketDetail.isi" :key="item">{{ item }}</li>
+                    </ul>
+                    <p class="paket-price">Harga: {{ selectedPaketDetail.harga | currency }}</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tanggal Kirim *</label>
+                    <input v-model="formData.tanggalKirim" type="date" required>
+                    <span v-if="formErrors.tanggalKirim" class="error">{{ formErrors.tanggalKirim }}</span>
+                    <small v-if="formattedDate">Format: {{ formattedDate }}</small>
+                </div>
+                
+                <div class="form-group">
+                    <label>Total Harga</label>
+                    <input :value="totalHarga | currency" type="text" disabled class="generated-field">
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" @click="close">Batal</button>
+                    <button type="submit" class="btn btn-primary">Tambah DO</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

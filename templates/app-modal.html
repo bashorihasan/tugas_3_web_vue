@@ -1,0 +1,15 @@
+<div v-if="show" class="modal-overlay" @click.self="close">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>{{ title }}</h3>
+            <button class="close-btn" @click="close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <slot></slot>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" @click="close">{{ cancelText }}</button>
+            <button class="btn btn-primary" @click="confirm">{{ confirmText }}</button>
+        </div>
+    </div>
+</div>

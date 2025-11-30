@@ -1,0 +1,269 @@
+<div class="stock-container">
+    <div class="header-section">
+        <h2>Stok Bahan Ajar</h2>
+        <button class="btn btn-primary" @click="openAddForm">+ Tambah Bahan Ajar</button>
+    </div>
+    
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <h3>Filter Data</h3>
+        <div class="filter-controls">
+            <div class="filter-group">
+                <label>UT-Daerah:</label>
+                <select v-model="filterUpbjj">
+                    <option value="">Semua UPBJJ</option>
+                    <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                </select>
+            </div>
+            
+            <div class="filter-group" v-show="filterUpbjj">
+                <label>Kategori MK:</label>
+                <select v-model="filterKategori">
+                    <option value="">Semua Kategori</option>
+                    <option v-for="kat in availableKategori" :key="kat" :value="kat">{{ kat }}</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label>
+                    <input type="checkbox" v-model="showReorderOnly">
+                    Hanya tampilkan yang perlu reorder
+                </label>
+            </div>
+            
+            <button class="btn btn-secondary" @click="resetFilters">Reset Filter</button>
+        </div>
+    </div>
+    
+    <!-- Sort Section -->
+    <div class="sort-section">
+        <label>Urutkan berdasarkan:</label>
+        <button @click="setSortBy('judul')" class="btn-sort">
+            Judul {{ getSortIcon('judul') }}
+        </button>
+        <button @click="setSortBy('qty')" class="btn-sort">
+            Stok {{ getSortIcon('qty') }}
+        </button>
+        <button @click="setSortBy('harga')" class="btn-sort">
+            Harga {{ getSortIcon('harga') }}
+        </button>
+    </div>
+    
+    <!-- Table -->
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Kode MK</th>
+                    <th>Nama MK</th>
+                    <th>Kategori</th>
+                    <th>UT-Daerah</th>
+                    <th>Lokasi Rak</th>
+                    <th>Harga</th>
+                    <th>Qty</th>
+                    <th>Safety Stock</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="item in filteredAndSortedStok" :key="item.kode">
+                    <td>{{ item.kode }}</td>
+                    <td>{{ item.judul }}</td>
+                    <td>{{ item.kategori }}</td>
+                    <td>{{ item.upbjj }}</td>
+                    <td>{{ item.lokasiRak }}</td>
+                    <td>{{ item.harga | currency }}</td>
+                    <td>{{ item.qty | quantity }}</td>
+                    <td>{{ item.safety | quantity }}</td>
+                    <td>
+                        <status-badge 
+                            :qty="item.qty" 
+                            :safety="item.safety" 
+                            :catatan="item.catatanHTML">
+                        </status-badge>
+                    </td>
+                    <td>
+                        <button class="btn-icon btn-edit" @click="openEditForm(item)" title="Edit">✏️</button>
+                        <button class="btn-icon btn-delete" @click="confirmDelete(item)" title="Hapus">🗑️</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div v-if="filteredAndSortedStok.length === 0" class="empty-state">
+            Tidak ada data stok yang sesuai dengan filter
+        </div>
+    </div>
+    
+    <!-- Total -->
+    <div class="summary-section">
+        <strong>Total Stok: {{ totalStok }} buah</strong>
+        <span>Jumlah Item: {{ filteredAndSortedStok.length }}</span>
+    </div>
+    
+    <!-- Add Form Modal -->
+    <div v-if="showAddForm" class="modal-overlay" @click.self="cancelForm">
+        <div class="modal-content form-modal">
+            <div class="modal-header">
+                <h3>Tambah Bahan Ajar Baru</h3>
+                <button class="close-btn" @click="cancelForm">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form @submit.prevent="handleAddSubmit" @keyup.enter="handleAddSubmit">
+                    <div class="form-group">
+                        <label>Kode MK *</label>
+                        <input v-model="formData.kode" type="text" placeholder="Contoh: EKMA4116" required>
+                        <span v-if="formErrors.kode" class="error">{{ formErrors.kode }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Judul MK *</label>
+                        <input v-model="formData.judul" type="text" placeholder="Nama mata kuliah" required>
+                        <span v-if="formErrors.judul" class="error">{{ formErrors.judul }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Kategori *</label>
+                        <select v-model="formData.kategori" required>
+                            <option value="">Pilih Kategori</option>
+                            <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                        </select>
+                        <span v-if="formErrors.kategori" class="error">{{ formErrors.kategori }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>UT-Daerah *</label>
+                        <select v-model="formData.upbjj" required>
+                            <option value="">Pilih UPBJJ</option>
+                            <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                        </select>
+                        <span v-if="formErrors.upbjj" class="error">{{ formErrors.upbjj }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Lokasi Rak *</label>
+                        <input v-model="formData.lokasiRak" type="text" placeholder="Contoh: R1-A3" required>
+                        <span v-if="formErrors.lokasiRak" class="error">{{ formErrors.lokasiRak }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Harga *</label>
+                        <input v-model.number="formData.harga" type="number" min="0" placeholder="0" required>
+                        <span v-if="formErrors.harga" class="error">{{ formErrors.harga }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Quantity *</label>
+                        <input v-model.number="formData.qty" type="number" min="0" placeholder="0" required>
+                        <span v-if="formErrors.qty" class="error">{{ formErrors.qty }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Safety Stock *</label>
+                        <input v-model.number="formData.safety" type="number" min="0" placeholder="10" required>
+                        <span v-if="formErrors.safety" class="error">{{ formErrors.safety }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Catatan HTML</label>
+                        <textarea v-model="formData.catatanHTML" placeholder="Catatan tambahan (bisa dengan HTML)"></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" @click="cancelForm">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Form Modal -->
+    <div v-if="showEditForm" class="modal-overlay" @click.self="cancelForm">
+        <div class="modal-content form-modal">
+            <div class="modal-header">
+                <h3>Edit Bahan Ajar</h3>
+                <button class="close-btn" @click="cancelForm">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form @submit.prevent="handleEditSubmit" @keyup.enter="handleEditSubmit">
+                    <div class="form-group">
+                        <label>Kode MK *</label>
+                        <input v-model="formData.kode" type="text" disabled>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Judul MK *</label>
+                        <input v-model="formData.judul" type="text" required>
+                        <span v-if="formErrors.judul" class="error">{{ formErrors.judul }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Kategori *</label>
+                        <select v-model="formData.kategori" required>
+                            <option value="">Pilih Kategori</option>
+                            <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                        </select>
+                        <span v-if="formErrors.kategori" class="error">{{ formErrors.kategori }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>UT-Daerah *</label>
+                        <select v-model="formData.upbjj" required>
+                            <option value="">Pilih UPBJJ</option>
+                            <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                        </select>
+                        <span v-if="formErrors.upbjj" class="error">{{ formErrors.upbjj }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Lokasi Rak *</label>
+                        <input v-model="formData.lokasiRak" type="text" required>
+                        <span v-if="formErrors.lokasiRak" class="error">{{ formErrors.lokasiRak }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Harga *</label>
+                        <input v-model.number="formData.harga" type="number" min="0" required>
+                        <span v-if="formErrors.harga" class="error">{{ formErrors.harga }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Quantity *</label>
+                        <input v-model.number="formData.qty" type="number" min="0" required>
+                        <span v-if="formErrors.qty" class="error">{{ formErrors.qty }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Safety Stock *</label>
+                        <input v-model.number="formData.safety" type="number" min="0" required>
+                        <span v-if="formErrors.safety" class="error">{{ formErrors.safety }}</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Catatan HTML</label>
+                        <textarea v-model="formData.catatanHTML"></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" @click="cancelForm">Batal</button>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Delete Confirmation Modal -->
+    <app-modal
+        :show="showDeleteModal"
+        title="Konfirmasi Hapus"
+        confirm-text="Hapus"
+        cancel-text="Batal"
+        @confirm="handleDelete"
+        @close="showDeleteModal = false">
+        <p>Apakah Anda yakin ingin menghapus bahan ajar <strong>{{ itemToDelete ? itemToDelete.judul : '' }}</strong>?</p>
+        <p>Tindakan ini tidak dapat dibatalkan.</p>
+    </app-modal>
+</div>

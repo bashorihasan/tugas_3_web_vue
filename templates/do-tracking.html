@@ -1,0 +1,153 @@
+<div class="tracking-container">
+    <div class="header-section">
+        <h2>Tracking Delivery Order</h2>
+        <button class="btn btn-primary" @click="openAddForm">+ Tambah DO Baru</button>
+    </div>
+    
+    <!-- Search Section -->
+    <div class="search-section">
+        <h3>Cari Delivery Order</h3>
+        <div class="search-controls">
+            <div class="search-type">
+                <label>
+                    <input type="radio" v-model="searchType" value="do">
+                    Nomor DO
+                </label>
+                <label>
+                    <input type="radio" v-model="searchType" value="nim">
+                    NIM
+                </label>
+            </div>
+            
+            <div class="search-input-group">
+                <input 
+                    v-model="searchQuery" 
+                    type="text" 
+                    :placeholder="searchType === 'do' ? 'Cari berdasarkan Nomor DO...' : 'Cari berdasarkan NIM...'"
+                    @keyup.enter="handleSearch"
+                    @keyup.esc="clearSearch">
+                <button v-if="searchQuery" class="btn-clear" @click="clearSearch">✕</button>
+            </div>
+            
+            <small class="help-text">Tekan Enter untuk cari, ESC untuk reset</small>
+        </div>
+    </div>
+    
+    <!-- Tracking List -->
+    <div class="tracking-list">
+        <div v-if="filteredTracking.length === 0" class="empty-state">
+            <p v-if="searchQuery">Tidak ada DO yang ditemukan dengan pencarian "{{ searchQuery }}"</p>
+            <p v-else>Belum ada data tracking DO</p>
+        </div>
+        
+        <div v-for="doItem in filteredTracking" :key="doItem.nomorDO" class="tracking-card">
+            <div class="card-header">
+                <div class="do-info">
+                    <h3>{{ doItem.nomorDO }}</h3>
+                    <span class="status-badge" :class="getStatusClass(doItem.status)">
+                        {{ doItem.status }}
+                    </span>
+                </div>
+                <div class="do-actions">
+                    <button 
+                        v-if="doItem.status === 'Pending'" 
+                        class="btn btn-sm btn-info"
+                        @click="updateStatus(doItem, 'Dalam Perjalanan')">
+                        Kirim
+                    </button>
+                    <button 
+                        v-if="doItem.status === 'Dalam Perjalanan'" 
+                        class="btn btn-sm btn-success"
+                        @click="updateStatus(doItem, 'Selesai')">
+                        Tandai Selesai
+                    </button>
+                    <button 
+                        class="btn btn-sm btn-secondary"
+                        @click="openProgressForm(doItem)">
+                        + Tambah Progress
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <div class="do-details">
+                    <div class="detail-row">
+                        <span class="label">NIM:</span>
+                        <span class="value">{{ doItem.nim }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Nama:</span>
+                        <span class="value">{{ doItem.nama }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Ekspedisi:</span>
+                        <span class="value">{{ doItem.ekspedisi }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Paket:</span>
+                        <span class="value">{{ doItem.paket }} <span v-if="doItem.paketNama">- {{ doItem.paketNama }}</span></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Tanggal Kirim:</span>
+                        <span class="value">{{ doItem.tanggalKirimFormatted || formatDate(doItem.tanggalKirim) }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Total:</span>
+                        <span class="value price">{{ doItem.total | currency }}</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Timeline -->
+                <div v-if="doItem.perjalanan && doItem.perjalanan.length > 0" class="progress-timeline">
+                    <h4>Riwayat Perjalanan:</h4>
+                    <div class="timeline">
+                        <div 
+                            v-for="(progress, index) in doItem.perjalanan" 
+                            :key="index" 
+                            class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">{{ progress.waktu }}</div>
+                                <div class="timeline-text">{{ progress.keterangan }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add DO Form -->
+    <order-form 
+        :show="showAddForm"
+        @submit="handleAddDO"
+        @close="showAddForm = false">
+    </order-form>
+    
+    <!-- Add Progress Modal -->
+    <div v-if="showProgressForm" class="modal-overlay" @click.self="showProgressForm = false">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Tambah Progress Perjalanan</h3>
+                <button class="close-btn" @click="showProgressForm = false">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p><strong>DO:</strong> {{ selectedDO ? selectedDO.nomorDO : '' }}</p>
+                <div class="form-group">
+                    <label>Keterangan *</label>
+                    <textarea 
+                        v-model="progressForm.keterangan" 
+                        placeholder="Contoh: Paket tiba di sorting center Jakarta"
+                        rows="3"
+                        required>
+                    </textarea>
+                </div>
+                <small>Waktu akan tercatat otomatis</small>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" @click="showProgressForm = false">Batal</button>
+                <button class="btn btn-primary" @click="addProgress">Tambah</button>
+            </div>
+        </div>
+    </div>
+</div>
